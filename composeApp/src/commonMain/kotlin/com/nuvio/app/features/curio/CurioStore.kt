@@ -175,13 +175,15 @@ object CurioStore {
     fun isPromptDue(state: CurioState, promptKey: String, reactionKey: String = promptKey): Boolean =
         state.isPromptDue(promptKey, reactionKey)
 
-    private suspend fun update(transform: (CurioState) -> CurioState) = mutex.withLock {
-        ensureLoaded()
-        val profileId = currentProfileId
-        val next = transform(_state.value)
-        _state.value = next
-        runCatching {
-            AppFileCache.write(pathFor(profileId), json.encodeToString(next))
+    private suspend fun update(transform: (CurioState) -> CurioState) {
+        mutex.withLock {
+            ensureLoaded()
+            val profileId = currentProfileId
+            val next = transform(_state.value)
+            _state.value = next
+            runCatching {
+                AppFileCache.write(pathFor(profileId), json.encodeToString(next))
+            }
         }
     }
 

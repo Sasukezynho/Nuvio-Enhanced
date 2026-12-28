@@ -169,12 +169,10 @@ object CurioHomePicks {
                 title = title,
                 subtitle = shelf.subtitle ?: "Curio",
                 addonName = "Curio",
-                target = CatalogTarget(
-                    addonId = CURIO_HOME_ADDON_ID,
-                    addonName = "Curio",
+                target = CatalogTarget.Addon(
+                    manifestUrl = CURIO_HOME_MANIFEST_URL,
+                    contentType = mediaType,
                     catalogId = key,
-                    catalogName = title,
-                    type = mediaType,
                     supportsPagination = false,
                 ),
                 items = items,

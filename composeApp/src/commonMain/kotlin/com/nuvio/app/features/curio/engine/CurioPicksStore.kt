@@ -2,10 +2,11 @@ package com.nuvio.app.features.curio.engine
 
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.storage.AppFileCache
-import com.nuvio.app.features.curio.CURIO_HOME_ADDON_ID
+import com.nuvio.app.features.curio.CURIO_HOME_ADDON_NAME
 import com.nuvio.app.features.curio.CurioCatalogFeed
 import com.nuvio.app.features.curio.CurioReaction
 import com.nuvio.app.features.curio.CurioStore
+import com.nuvio.app.features.curio.isCurioHomeKey
 import com.nuvio.app.features.curio.contract.CurioBuildState
 import com.nuvio.app.features.curio.contract.CurioDiceFilter
 import com.nuvio.app.features.curio.contract.CurioDiceResult
@@ -340,7 +341,7 @@ object CurioPicksStore : CurioPicksSource {
 
     private fun addonFacts(): List<TitleFacts> =
         CurioCatalogFeed.sections.value
-            .filter { it.target.addonId != CURIO_HOME_ADDON_ID }
+            .filter { section -> !isCurioHomeKey(section.key) && section.addonName != CURIO_HOME_ADDON_NAME }
             .flatMap { it.items }
             .mapNotNull { item ->
                 val kind = when (item.type.trim().lowercase()) {

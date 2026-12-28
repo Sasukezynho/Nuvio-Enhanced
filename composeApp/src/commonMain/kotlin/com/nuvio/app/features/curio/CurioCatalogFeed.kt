@@ -14,8 +14,12 @@ object CurioCatalogFeed {
     val sections: StateFlow<List<HomeCatalogSection>> = _sections.asStateFlow()
 
     fun publish(sections: List<HomeCatalogSection>) {
-        _sections.value = sections.filter { it.target.addonId != CURIO_HOME_ADDON_ID }
+        _sections.value = sections.filter { section ->
+            !isCurioHomeKey(section.key) && section.addonName != CURIO_HOME_ADDON_NAME
+        }
     }
 }
 
 const val CURIO_HOME_ADDON_ID = "curio"
+const val CURIO_HOME_ADDON_NAME = "Curio"
+const val CURIO_HOME_MANIFEST_URL = "curio://home"
