@@ -30,6 +30,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -61,6 +62,23 @@ object HomeRepository {
     private var snapshotSaveJob: Job? = null
     private var lastRefreshAddonSignature: List<String>? = null
     private var collectionHeroResolving: Boolean = false
+
+    init {
+        scope.launch {
+            combine(
+                com.nuvio.app.features.curio.CurioHomePicks.sections,
+                com.nuvio.app.features.curio.CurioHomePicks.hidden,
+            ) { curioSections, hidden -> curioSections to hidden }
+                .collect {
+                    if (currentDefinitions.isNotEmpty() || cachedSections.isNotEmpty()) {
+                        publishCurrentState(
+                            isLoading = _uiState.value.isLoading,
+                            requestKey = currentRequestKey,
+                        )
+                    }
+                }
+        }
+    }
 
     fun preloadSnapshot() {
         val profileKey = HomeSnapshotStore.currentProfileKey() ?: return
@@ -304,7 +322,23 @@ object HomeRepository {
         if (entries.isNotEmpty() || currentDefinitions.isNotEmpty()) {
             lastPublishedEntries = entries
         }
-        val sections = entries.map { (_, section) -> section }
+        val rawSections = entries.map { (_, section) -> section }
+        com.nuvio.app.features.curio.CurioCatalogFeed.publish(rawSections)
+        val hiddenCurioKeys = com.nuvio.app.features.curio.CurioHomePicks.hiddenNow()
+        val filteredAddonSections = if (hiddenCurioKeys.isEmpty()) {
+            rawSections
+        } else {
+            rawSections.mapNotNull { section ->
+                val kept = section.items.filter { preview ->
+                    val k = com.nuvio.app.features.curio.curioRatingKey(preview.type, preview.id)
+                    k == null || k !in hiddenCurioKeys
+                }
+                if (kept.isEmpty()) null else section.copy(items = kept, availableItemCount = kept.size)
+            }
+        }
+        val curioSections = com.nuvio.app.features.curio.CurioHomePicks.sections.value
+            .filter { section -> filteredAddonSections.none { it.key == section.key } }
+        val sections = filteredAddonSections + curioSections
 
         if (snapshot.heroEnabled && !heroSourcesResolved) {
             _uiState.value = HomeUiState(

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Scaffold
@@ -51,6 +52,7 @@ import nuvio.composeapp.generated.resources.compose_nav_library
 import nuvio.composeapp.generated.resources.compose_nav_live_tv
 import nuvio.composeapp.generated.resources.compose_nav_profile
 import nuvio.composeapp.generated.resources.compose_nav_search
+import nuvio.composeapp.generated.resources.curio_title
 import nuvio.composeapp.generated.resources.sidebar_library
 import nuvio.composeapp.generated.resources.sidebar_search
 import org.jetbrains.compose.resources.stringResource
@@ -264,6 +266,14 @@ internal fun mainFloatingNavigationItems(
     )
     add(
         FloatingNavigationItem(
+            selected = highlightedTab == AppScreenTab.Curio,
+            onClick = { onTabSelected(AppScreenTab.Curio) },
+            icon = Icons.Filled.AutoAwesome,
+            label = stringResource(Res.string.curio_title),
+        ),
+    )
+    add(
+        FloatingNavigationItem(
             selected = highlightedTab == AppScreenTab.Search,
             onClick = { onTabSelected(AppScreenTab.Search) },
             drawable = Res.drawable.sidebar_search,
@@ -323,6 +333,12 @@ internal fun MainClassicNavigationBar(
             onClick = { onTabSelected(AppScreenTab.Home) },
             icon = Icons.Filled.Home,
             contentDescription = stringResource(Res.string.compose_nav_home),
+        )
+        NavItem(
+            selected = highlightedTab == AppScreenTab.Curio,
+            onClick = { onTabSelected(AppScreenTab.Curio) },
+            icon = Icons.Filled.AutoAwesome,
+            contentDescription = stringResource(Res.string.curio_title),
         )
         NavItem(
             selected = highlightedTab == AppScreenTab.Search,

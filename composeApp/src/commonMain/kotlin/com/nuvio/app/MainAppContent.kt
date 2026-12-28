@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.ThumbDown
+import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -114,6 +116,16 @@ import com.nuvio.app.features.cloud.playbackVideoId
 import com.nuvio.app.features.cloud.providerPosterUrl
 import com.nuvio.app.features.collection.CollectionRepository
 import com.nuvio.app.features.collection.CollectionSyncService
+import com.nuvio.app.features.curio.CurioReaction
+import com.nuvio.app.features.curio.CurioStore
+import com.nuvio.app.features.curio.curioRatingKey
+import com.nuvio.app.features.curio.curioRatingOf
+import com.nuvio.app.features.curio.engine.CurioModule
+import com.nuvio.app.features.curio.ui.CurioDicePreset
+import com.nuvio.app.features.curio.ui.CurioRatingDialog
+import com.nuvio.app.features.curio.ui.CurioRatingPromptHost
+import com.nuvio.app.features.curio.ui.CurioSettingsPage
+import com.nuvio.app.features.curio.ui.WatchStatsScreen
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.MetaScreenSettingsRepository
 import com.nuvio.app.features.downloads.DownloadItem
@@ -294,6 +306,9 @@ internal fun MainAppContent(
             remember {
                 ProfileSettingsSync.startObserving()
             }
+            remember {
+                CurioModule.ensureStarted()
+            }
         }
         val hapticFeedback = LocalHapticFeedback.current
         val focusManager = LocalFocusManager.current
@@ -327,6 +342,7 @@ internal fun MainAppContent(
         var showExitConfirmation by rememberSaveable { mutableStateOf(false) }
         var selectedPosterActionTarget by remember { mutableStateOf<PosterActionTarget?>(null) }
         var selectedPosterAnchor by remember { mutableStateOf<PosterZoomAnchor?>(null) }
+        var ratingTargetPreview by remember { mutableStateOf<com.nuvio.app.features.home.MetaPreview?>(null) }
         val posterOverlayBackdrop = rememberNuvioBackdrop()
         var selectedContinueWatchingForActions by remember { mutableStateOf<ContinueWatchingItem?>(null) }
         var selectedContinueWatchingZoomAnchor by remember { mutableStateOf<PosterZoomAnchor?>(null) }
@@ -516,6 +532,7 @@ internal fun MainAppContent(
 
         when (tab) {
             AppScreenTab.Home -> homeScrollToTopRequests.tryEmit(Unit)
+            AppScreenTab.Curio -> Unit
             AppScreenTab.Search -> {
                 searchFocusRequestCount++
                 searchScrollToTopRequests.tryEmit(Unit)
@@ -1899,6 +1916,8 @@ internal fun MainAppContent(
                                 },
                                 onCollectionsSettingsClick = { navController.navigate(CollectionsRoute(collectionsTitle)) },
                                 onWatchPartySettingsClick = { navController.navigate(PartyRoute(title = watchPartyTitle)) },
+                                onCurioSettingsClick = { navController.navigate(CurioSettingsRoute(title = "Curio")) },
+                                onOpenWatchStats = { navController.navigate(WatchStatsRoute(title = "Watch stats")) },
                                 onFolderClick = { collectionId, folderId ->
                                     val folderTitle = CollectionRepository.collections.value
                                         .firstOrNull { it.id == collectionId }
@@ -2118,6 +2137,27 @@ internal fun MainAppContent(
                             initialCode = route.code,
                             onBack = onBack,
                             onWatch = ::openPartyMedia,
+                        )
+                    }
+                }
+                entry<WatchStatsRoute> { route ->
+                    val onBack = rememberGuardedPopBackStack(navController, route)
+                    OpaqueAppSurfaces {
+                        WatchStatsScreen(
+                            onBack = onBack,
+                            onRollGenre = { genre ->
+                                CurioDicePreset.set(genre)
+                                onBack()
+                                activateTab(AppScreenTab.Curio)
+                            },
+                        )
+                    }
+                }
+                entry<CurioSettingsRoute> { route ->
+                    SettingsDestination(route, navController) { onBack ->
+                        CurioSettingsPage(
+                            onBack = onBack,
+                            onOpenWatchStats = { navController.navigate(WatchStatsRoute(title = "Watch stats")) },
                         )
                     }
                 }
@@ -2394,7 +2434,25 @@ internal fun MainAppContent(
                                     }
                                 },
                             ),
-                        ),
+                        ) + (curioRatingKey(preview.type, preview.id)?.let { curioKey ->
+                            listOf(
+                                PosterZoomOverlayAction(
+                                    icon = Icons.Default.ThumbUp,
+                                    label = stringResource(Res.string.curio_action_rate),
+                                    onSelected = {
+                                        ratingTargetPreview = preview
+                                    },
+                                ),
+                                PosterZoomOverlayAction(
+                                    icon = Icons.Default.ThumbDown,
+                                    label = stringResource(Res.string.curio_rate_not_for_me),
+                                    isDestructive = true,
+                                    onSelected = {
+                                        CurioStore.reactAsync(curioKey, CurioReaction.Hidden)
+                                    },
+                                ),
+                            )
+                        } ?: emptyList()),
                         backdrop = posterOverlayBackdrop,
                         onDismissed = {
                             selectedPosterActionTarget = null
@@ -2631,6 +2689,26 @@ internal fun MainAppContent(
                     .align(Alignment.TopCenter)
                     .zIndex(20f),
             )
+
+            CurioRatingPromptHost()
+
+            ratingTargetPreview?.let { preview ->
+                val curioKey = curioRatingKey(preview.type, preview.id)
+                if (curioKey != null) {
+                    val curioReactions by CurioStore.reactions.collectAsStateWithLifecycle()
+                    CurioRatingDialog(
+                        title = preview.name,
+                        posterUrl = preview.poster,
+                        currentReaction = curioRatingOf(curioReactions, curioKey),
+                        onSelect = { reaction ->
+                            CurioStore.reactAsync(curioKey, reaction)
+                        },
+                        onDismiss = { ratingTargetPreview = null },
+                    )
+                } else {
+                    ratingTargetPreview = null
+                }
+            }
 
             }
         }

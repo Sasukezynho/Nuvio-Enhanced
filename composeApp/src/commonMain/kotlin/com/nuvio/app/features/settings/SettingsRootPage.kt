@@ -32,6 +32,7 @@ import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.themePalette
 import com.nuvio.app.features.profiles.ProfileRepository
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.runtime.Composable
 import nuvio.composeapp.generated.resources.*
@@ -43,6 +44,7 @@ internal fun LazyListScope.settingsRootContent(
     onPageClick: (SettingsPage) -> Unit,
     onSwitchProfileClick: (() -> Unit)? = null,
     onWatchPartyClick: (() -> Unit)? = null,
+    onCurioClick: (() -> Unit)? = null,
     category: SettingsCategory? = null,
 ) {
     // Fork: profile card at the top replaces upstream's "Switch profile" row.
@@ -89,6 +91,16 @@ internal fun LazyListScope.settingsRootContent(
                         )
                     }
                     SettingsCategory.Watch -> {
+                        if (onCurioClick != null) {
+                            SettingsNavigationRow(
+                                title = stringResource(Res.string.curio_title),
+                                description = stringResource(Res.string.curio_subtitle),
+                                icon = Icons.Rounded.AutoAwesome,
+                                isTablet = isTablet,
+                                onClick = onCurioClick,
+                            )
+                            SettingsGroupDivider(isTablet = isTablet)
+                        }
                         SettingsPageRow(
                             page = SettingsPage.ContentDiscovery,
                             description = Res.string.compose_settings_root_content_discovery_description,
